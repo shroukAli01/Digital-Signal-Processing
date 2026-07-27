@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DSP Projects — Group 9</title>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<div class="header">
+  <div class="grid-bg"></div>
+  <div class="header-inner">
+    <div class="chip">ECE / DSP — GROUP 9</div>
+    <h1>Digital Signal<br><em>Processing</em> Projects</h1>
+    <p>Interactive demos for ECG denoising and multi-band speech equalization.</p>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('ecg',this)">
+        <span class="dot dot-ecg"></span>Project 1 — ECG Filter Analyzer
+      </button>
+      <button class="tab-btn" onclick="switchTab('spk',this)">
+        <span class="dot dot-spk"></span>Project 2 — Equalizer Simulator
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="panel-wrap">
+
+  <!-- ============ ECG TAB ============ -->
+  <div class="tab-panel active" id="tab-ecg">
+
+    <div class="stats-row">
+      <div class="stat"><span class="v v-ecg" id="snr-val">—</span><span class="l">SNR Improvement</span></div>
+      <div class="stat"><span class="v v-ecg">360 Hz</span><span class="l">Sample Rate</span></div>
+      <div class="stat"><span class="v v-ecg" id="noise-val">—</span><span class="l">Noise Removed</span></div>
+    </div>
+
+    <div class="slabel">FILTER CONFIGURATION</div>
+    <div class="ecg-controls">
+      <div class="ctrl-group">
+        <label>HIGH-PASS</label>
+        <select id="hp-sel" onchange="updateECG()">
+          <option value="fir">FIR Hamming (order 200)</option>
+          <option value="cheby">Chebyshev Type I</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>NOTCH (50 Hz)</label>
+        <select id="notch-sel" onchange="updateECG()">
+          <option value="butter">Butterworth Band-stop</option>
+          <option value="iir">IIR Notch</option>
+        </select>
+      </div>
+      <div class="ctrl-group">
+        <label>LOW-PASS</label>
+        <select id="lp-sel" onchange="updateECG()">
+          <option value="butter">Butterworth (40 Hz)</option>
+          <option value="cheby">Chebyshev (40 Hz)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="stage-pills">
+      <span class="pill" id="pill-raw">RAW</span>
+      <span style="color:var(--text3);font-size:12px;align-self:center">→</span>
+      <span class="pill" id="pill-hp">AFTER HPF</span>
+      <span style="color:var(--text3);font-size:12px;align-self:center">→</span>
+      <span class="pill" id="pill-notch">AFTER NOTCH</span>
+      <span style="color:var(--text3);font-size:12px;align-self:center">→</span>
+      <span class="pill" id="pill-final">FINAL</span>
+    </div>
+
+    <div class="ecg-canvas-wrap">
+      <canvas id="ecg-canvas" height="180"></canvas>
+    </div>
+
+    <div class="snr-bar-wrap">
+      <div class="snr-label">
+        <span>SNR Improvement</span>
+        <span id="snr-label-val">— dB</span>
+      </div>
+      <div class="snr-track"><div class="snr-fill" id="snr-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="row2">
+      <div class="info-box" id="ecg-info">Select filters and press Run to see results.</div>
+      <div><button class="run-btn" onclick="runECG()">▶ RUN FILTER PIPELINE</button></div>
+    </div>
+
+  </div>
+
+  <!-- ============ EQUALIZER TAB ============ -->
+  <div class="tab-panel" id="tab-spk">
+
+    <div class="stats-row">
+      <div class="stat"><span class="v v-spk">7</span><span class="l">Frequency Bands</span></div>
+      <div class="stat"><span class="v v-spk" id="active-bands">0</span><span class="l">Modified Bands</span></div>
+      <div class="stat"><span class="v v-spk" id="max-boost">0 dB</span><span class="l">Max Boost</span></div>
+    </div>
+
+    <div class="slabel">PRESET PROFILES</div>
+    <div class="preset-row">
+      <button class="preset-btn" onclick="applyPreset('flat',this)">Flat (Reset)</button>
+      <button class="preset-btn" onclick="applyPreset('voice',this)">🎙 Voice Boost</button>
+      <button class="preset-btn" onclick="applyPreset('bass',this)">🔇 Bass Cut</button>
+      <button class="preset-btn" onclick="applyPreset('noise',this)">🔕 Noise Reduction</button>
+      <button class="preset-btn" onclick="applyPreset('presence',this)">✨ Presence</button>
+    </div>
+
+    <div class="slabel">BAND GAINS (dB)</div>
+    <div class="bands-grid" id="bands-grid"></div>
+
+    <div class="slabel">FREQUENCY RESPONSE CURVE</div>
+    <div class="eq-canvas-wrap">
+      <canvas id="eq-canvas" height="160"></canvas>
+    </div>
+
+    <div class="row2">
+      <div class="info-box" id="eq-info">Adjust sliders or pick a preset to shape the frequency response.</div>
+      <div class="card" style="display:flex;flex-direction:column;gap:8px">
+        <div class="slabel">FILTER TYPE</div>
+        <select id="eq-filter-type" onchange="drawEQ()"
+          style="background:var(--bg);border:1px solid var(--border2);border-radius:6px;
+          padding:7px;color:var(--text);font-size:13px">
+          <option>FIR — Hamming</option>
+          <option>FIR — Hanning</option>
+          <option>FIR — Blackman</option>
+          <option>IIR — Butterworth</option>
+          <option>IIR — Chebyshev I</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- AUDIO UPLOAD & PROCESS -->
+    <div class="slabel" style="margin-top:1.5rem">AUDIO PROCESSING — UPLOAD & FILTER</div>
+    <div class="upload-box" onclick="document.getElementById('file-inp').click()">
+      <input type="file" id="file-inp" accept="audio/*" style="display:none" onchange="handleUpload(this)"/>
+      <div style="font-size:28px;margin-bottom:6px">🎵</div>
+      <div style="font-size:13px;font-weight:500;margin-bottom:4px">Click to upload audio file</div>
+      <div style="font-size:11px;color:var(--text3)">Supports MP3 · WAV · OGG</div>
+    </div>
+
+    <div id="audio-section" style="display:none;margin-top:1rem">
+
+      <div id="file-info" style="font-family:var(--mono);font-size:11px;color:var(--text2);
+        background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+        padding:.6rem 1rem;margin-bottom:1rem"></div>
+
+      <div style="margin-bottom:1rem">
+        <div class="slabel">WAVEFORM PREVIEW</div>
+        <canvas id="wave-canvas" height="70"
+          style="width:100%;border-radius:8px;background:var(--bg);border:1px solid var(--border)"></canvas>
+      </div>
+
+      <button class="process-btn" onclick="processAudio()">
+        ⚡ APPLY EQUALIZER — GENERATE FILTERED AUDIO
+      </button>
+
+      <div id="proc-status" style="display:none;margin-top:.75rem;font-family:var(--mono);
+        font-size:12px;color:var(--spk);text-align:center;padding:.5rem;
+        background:var(--bg3);border-radius:8px;border:1px solid var(--border)"></div>
+
+      <div id="players-row" style="display:none;margin-top:1rem;
+        gap:12px">
+        <div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text3);
+            margin-bottom:6px;letter-spacing:.1em">ORIGINAL</div>
+          <audio id="orig-player" controls style="width:100%"></audio>
+        </div>
+        <div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--spk);
+            margin-bottom:6px;letter-spacing:.1em">FILTERED ✓</div>
+          <audio id="filt-player" controls style="width:100%"></audio>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
